@@ -82,6 +82,7 @@ const MODEL_MAPPING = {
   'gpt-3.5o': 'nvidia/nemotron-mini-4b-instruct',
   'gpt-4-flash': 'deepseek-ai/deepseek-v4-flash',
   'glm-5.2': 'z-ai/glm-5.2',
+  'glm-5.3-flash': 'z-ai/glm-5.3-flash',
   'mistral': 'mistralai/mistral-large-3-675b-instruct-2512',
   'mistral-turbo': 'mistralai/mistral-medium-3.5-128b',
   'mistral-pro': 'mistralai/mistral-small-4-119b-2603',
@@ -309,7 +310,19 @@ function getReasoningPayload(model, enableThinking, clientReasoningEffort, hasTo
       if (enableThinking && effort) payload.reasoning_effort = effort;
       return payload;
     }
+      
+    case 'z-ai/glm-5.3-flash': {
+      // GLM-5.3-Flash always reasons; thinking cannot be disabled.
+      // When thinking mode is off, use low reasoning effort.
+      // When enabled, honor the client's effort or default to max.
+      const supportedEfforts = ['low', 'high', 'max'];
+      const selectedEffort = enableThinking
+        ? (supportedEfforts.includes(effort) ? effort : 'max')
+        : 'low';
 
+      return { reasoning_effort: selectedEffort };
+    }
+      
     case 'google/gemma-4-31b-it': {
       if (!enableThinking) return {};
       return { chat_template_kwargs: { enable_thinking: true } };
@@ -533,7 +546,7 @@ app.post('/v1/chat/completions', async (req, res) => {
     } = req.body;
 
     const primaryModel = MODEL_MAPPING[model] || 'nvidia/llama-3.3-nemotron-super-49b-v1.5';
-    const modelChain = model === 'glm-5.2'
+    const modelChain = ['glm-5.2', 'glm-5.3-flash'].includes(model)
       ? [primaryModel]
       : [primaryModel, ...FALLBACK_MODELS];
 
