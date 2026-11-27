@@ -313,19 +313,13 @@ function getReasoningPayload(model, enableThinking, clientReasoningEffort, hasTo
     }
       
     case 'z-ai/glm-5.3-flash': {
-      // GLM-5.3-Flash always reasons; thinking cannot be disabled.
-      // When thinking mode is off, use low reasoning effort.
-      // When enabled, honor the client's effort or default to max.
-      const supportedEfforts = ['low', 'high', 'max'];
-      const selectedEffort = enableThinking
-        ? (supportedEfforts.includes(effort) ? effort : 'max')
-        : 'low';
+      const selectedEffort = 'max';
 
       console.log('[GLM 5.3 THINKING]', {
-      enableThinking,
-      effortReceived: effort,
-      selectedEffort
-    });
+        enableThinking,
+        effortReceived: effort,
+        selectedEffort
+      });
 
       return { reasoning_effort: selectedEffort };
     }
