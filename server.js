@@ -560,9 +560,15 @@ app.post('/v1/chat/completions', async (req, res) => {
     console.log('[DEBUG] Primary model:', primaryModel);
     console.log('[DEBUG] Model chain:', modelChain);
 
+    console.log('[DEBUG] Janitor max_tokens:', max_tokens);
+    console.log(
+      '[DEBUG] Effective max_tokens:',
+      Math.min(max_tokens ?? 2048, MAX_TOKENS_LIMIT)
+    );
+
     const baseRequest = {
       messages,
-      temperature: temperature ?? 0.7,
+      temperature: temperature ?? 1.0,
       max_tokens: Math.min(max_tokens ?? 2048, MAX_TOKENS_LIMIT),
       stream: stream || false
     };
