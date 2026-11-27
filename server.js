@@ -550,6 +550,10 @@ app.post('/v1/chat/completions', async (req, res) => {
       ? [primaryModel]
       : [primaryModel, ...FALLBACK_MODELS];
 
+    console.log('[DEBUG] Requested model:', JSON.stringify(model));
+    console.log('[DEBUG] Primary model:', primaryModel);
+    console.log('[DEBUG] Model chain:', modelChain);
+
     const baseRequest = {
       messages,
       temperature: temperature ?? 0.7,
