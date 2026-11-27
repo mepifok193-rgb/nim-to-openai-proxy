@@ -321,6 +321,12 @@ function getReasoningPayload(model, enableThinking, clientReasoningEffort, hasTo
         ? (supportedEfforts.includes(effort) ? effort : 'max')
         : 'low';
 
+      console.log('[GLM 5.3 THINKING]', {
+      enableThinking,
+      effortReceived: effort,
+      selectedEffort
+    });
+
       return { reasoning_effort: selectedEffort };
     }
       
