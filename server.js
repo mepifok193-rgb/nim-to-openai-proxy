@@ -314,14 +314,20 @@ function getReasoningPayload(model, enableThinking, clientReasoningEffort, hasTo
       
     case 'z-ai/glm-5.3-flash': {
       const selectedEffort = 'max';
+      const selectedThinking = true;
 
       console.log('[GLM 5.3 THINKING]', {
-        enableThinking,
+        enableThinking: selectedThinking,
         effortReceived: effort,
         selectedEffort
       });
 
-      return { reasoning_effort: selectedEffort };
+      return {
+        reasoning_effort: selectedEffort,
+        chat_template_kwargs: {
+          enable_thinking: selectedThinking
+        }
+      };
     }
       
     case 'google/gemma-4-31b-it': {
