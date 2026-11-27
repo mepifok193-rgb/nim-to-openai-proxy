@@ -83,6 +83,7 @@ const MODEL_MAPPING = {
   'gpt-4-flash': 'deepseek-ai/deepseek-v4-flash',
   'glm-5.2': 'z-ai/glm-5.2',
   'glm-5.3-flash': 'z-ai/glm-5.3-flash',
+  'z-ai/glm-5.3-flash': 'z-ai/glm-5.3-flash',
   'mistral': 'mistralai/mistral-large-3-675b-instruct-2512',
   'mistral-turbo': 'mistralai/mistral-medium-3.5-128b',
   'mistral-pro': 'mistralai/mistral-small-4-119b-2603',
@@ -546,9 +547,14 @@ app.post('/v1/chat/completions', async (req, res) => {
     } = req.body;
 
     const primaryModel = MODEL_MAPPING[model] || 'nvidia/llama-3.3-nemotron-super-49b-v1.5';
-    const modelChain = ['glm-5.2', 'glm-5.3-flash'].includes(model)
-      ? [primaryModel]
-      : [primaryModel, ...FALLBACK_MODELS];
+    const modelChain = [
+      'glm-5.2',
+      'z-ai/glm-5.2',
+      'glm-5.3-flash',
+      'z-ai/glm-5.3-flash'
+    ].includes(model)
+  ? [primaryModel]
+  : [primaryModel, ...FALLBACK_MODELS];
 
     console.log('[DEBUG] Requested model:', JSON.stringify(model));
     console.log('[DEBUG] Primary model:', primaryModel);
