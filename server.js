@@ -45,7 +45,7 @@ const SKIP_VALIDATION = process.env.SKIP_VALIDATION === 'true';
 const DISCORD_WEBHOOK_URL = process.env.DISCORD_WEBHOOK_URL;
 
 const MAX_TOKENS_LIMIT = 127937;
-const REQUEST_TIMEOUT_MS = 180000;
+const REQUEST_TIMEOUT_MS = 300000;
 const VALIDATION_TIMEOUT_MS = 15000;
 const MAX_BUFFER_SIZE = 1024 * 1024; // 1MB
 
@@ -314,20 +314,14 @@ function getReasoningPayload(model, enableThinking, clientReasoningEffort, hasTo
       
     case 'z-ai/glm-5.3-flash': {
       const selectedEffort = 'max';
-      const selectedThinking = true;
 
       console.log('[GLM 5.3 THINKING]', {
-        enableThinking: selectedThinking,
+        enableThinking,
         effortReceived: effort,
         selectedEffort
       });
 
-      return {
-        reasoning_effort: selectedEffort,
-        chat_template_kwargs: {
-          enable_thinking: selectedThinking
-        }
-      };
+      return { reasoning_effort: selectedEffort };
     }
       
     case 'google/gemma-4-31b-it': {
