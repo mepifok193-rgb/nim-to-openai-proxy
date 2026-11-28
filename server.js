@@ -636,6 +636,12 @@ app.post('/v1/chat/completions', async (req, res) => {
           const data = JSON.parse(line.slice(6));
           const delta = data.choices?.[0]?.delta;
 
+          const finishReason = data.choices?.[0]?.finish_reason;
+
+          if (finishReason) {
+            console.log('[STREAM] Finish reason:', finishReason);
+          }
+
           if (delta) {
             const normalizedDelta = normalizer.processDelta(delta);
             let clientContent = '';
