@@ -488,8 +488,10 @@ function safeWrite(res, data) {
 
 async function callWithFallback(baseRequest, models, enableThinking, clientReasoningEffort, hasTools) {
   let lastError = null;
-
+  
   for (const model of models) {
+    const requestStartedAt = Date.now();
+    
     try {
       const reasoningPayload = getReasoningPayload(model, enableThinking, clientReasoningEffort, hasTools);
 
@@ -506,9 +508,23 @@ async function callWithFallback(baseRequest, models, enableThinking, clientReaso
         }
       );
 
+      console.log(
+        `[NIM] HTTP response received after ${Date.now() - requestStartedAt}ms`
+      );
+
       return { response: res, model };
 
     } catch (err) {
+
+      console.error(
+        `[NIM] Request failed after ${Date.now() - requestStartedAt}ms`,
+        {
+          code: err.code,
+          status: err.response?.status,
+          message: err.message
+        }
+      );
+      
       lastError = err;
       console.warn(
         `[FALLBACK] Model failed: ${model}`,
