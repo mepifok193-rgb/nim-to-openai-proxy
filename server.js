@@ -44,8 +44,8 @@ const ENABLE_THINKING_MODE = process.env.ENABLE_THINKING_MODE === 'true';
 const SKIP_VALIDATION = process.env.SKIP_VALIDATION === 'true';
 const DISCORD_WEBHOOK_URL = process.env.DISCORD_WEBHOOK_URL;
 
-const MAX_TOKENS_LIMIT = 127937;
-const REQUEST_TIMEOUT_MS = 300000;
+const MAX_TOKENS_LIMIT = 65536;
+const REQUEST_TIMEOUT_MS = 180000;
 const VALIDATION_TIMEOUT_MS = 15000;
 const MAX_BUFFER_SIZE = 1024 * 1024; // 1MB
 
@@ -311,25 +311,19 @@ function getReasoningPayload(model, enableThinking, clientReasoningEffort, hasTo
       if (enableThinking && effort) payload.reasoning_effort = effort;
       return payload;
     }
-      
+
     case 'z-ai/glm-5.3-flash': {
-      const selectedEffort = 'max';
-      const selectedThinking = true;
+      // GLM-5.3-Flash always reasons; thinking cannot be disabled.
+      // When thinking mode is off, use low reasoning effort.
+      // When enabled, honor the client's effort or default to max.
+      const supportedEfforts = ['low', 'high', 'max'];
+      const selectedEffort = enableThinking
+        ? (supportedEfforts.includes(effort) ? effort : 'max')
+        : 'low';
 
-      console.log('[GLM 5.3 THINKING]', {
-        enableThinking: selectedThinking,
-        effortReceived: effort,
-        selectedEffort
-      });
-
-      return {
-        reasoning_effort: selectedEffort,
-        chat_template_kwargs: {
-          enable_thinking: selectedThinking
-        }
-      };
+      return { reasoning_effort: selectedEffort };
     }
-      
+
     case 'google/gemma-4-31b-it': {
       if (!enableThinking) return {};
       return { chat_template_kwargs: { enable_thinking: true } };
@@ -488,10 +482,8 @@ function safeWrite(res, data) {
 
 async function callWithFallback(baseRequest, models, enableThinking, clientReasoningEffort, hasTools) {
   let lastError = null;
-  
+
   for (const model of models) {
-    const requestStartedAt = Date.now();
-    
     try {
       const reasoningPayload = getReasoningPayload(model, enableThinking, clientReasoningEffort, hasTools);
 
@@ -508,23 +500,9 @@ async function callWithFallback(baseRequest, models, enableThinking, clientReaso
         }
       );
 
-      console.log(
-        `[NIM] HTTP response received after ${Date.now() - requestStartedAt}ms`
-      );
-
       return { response: res, model };
 
     } catch (err) {
-
-      console.error(
-        `[NIM] Request failed after ${Date.now() - requestStartedAt}ms`,
-        {
-          code: err.code,
-          status: err.response?.status,
-          message: err.message
-        }
-      );
-      
       lastError = err;
       console.warn(
         `[FALLBACK] Model failed: ${model}`,
@@ -575,23 +553,13 @@ app.post('/v1/chat/completions', async (req, res) => {
       'glm-5.3-flash',
       'z-ai/glm-5.3-flash'
     ].includes(model)
-  ? [primaryModel]
-  : [primaryModel, ...FALLBACK_MODELS];
-
-    console.log('[DEBUG] Requested model:', JSON.stringify(model));
-    console.log('[DEBUG] Primary model:', primaryModel);
-    console.log('[DEBUG] Model chain:', modelChain);
-
-    console.log('[DEBUG] Janitor max_tokens:', max_tokens);
-    console.log(
-      '[DEBUG] Effective max_tokens:',
-      Math.min(max_tokens ?? 8192, MAX_TOKENS_LIMIT)
-    );
+      ? [primaryModel]
+      : [primaryModel, ...FALLBACK_MODELS];
 
     const baseRequest = {
       messages,
       temperature: temperature ?? 0.7,
-      max_tokens: Math.min(max_tokens ?? 8192, MAX_TOKENS_LIMIT),
+      max_tokens: Math.min(max_tokens ?? 16384, MAX_TOKENS_LIMIT),
       stream: stream || false
     };
 
