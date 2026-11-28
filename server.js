@@ -47,7 +47,7 @@ const DISCORD_WEBHOOK_URL = process.env.DISCORD_WEBHOOK_URL;
 const MAX_TOKENS_LIMIT = 65536;
 const REQUEST_TIMEOUT_MS = 180000;
 const VALIDATION_TIMEOUT_MS = 15000;
-const MAX_BUFFER_SIZE = 1024 * 1024; // 1MB
+const MAX_BUFFER_SIZE = 2048 * 2048; // 1MB
 
 if (SHOW_REASONING) console.log('[CONFIG] Reasoning display: ENABLED');
 if (ENABLE_THINKING_MODE) console.log('[CONFIG] Thinking mode: ENABLED');
@@ -313,13 +313,13 @@ function getReasoningPayload(model, enableThinking, clientReasoningEffort, hasTo
     }
 
     case 'z-ai/glm-5.3-flash': {
-      // GLM-5.3-Flash always reasons; thinking cannot be disabled.
-      // When thinking mode is off, use low reasoning effort.
-      // When enabled, honor the client's effort or default to max.
-      const supportedEfforts = ['low', 'high', 'max'];
-      const selectedEffort = enableThinking
-        ? (supportedEfforts.includes(effort) ? effort : 'max')
-        : 'low';
+      const selectedEffort = 'max';
+
+      console.log('[GLM 5.3 THINKING]', {
+        enableThinking,
+        effortReceived: effort,
+        selectedEffort
+      });
 
       return { reasoning_effort: selectedEffort };
     }
@@ -548,9 +548,9 @@ app.post('/v1/chat/completions', async (req, res) => {
 
     const primaryModel = MODEL_MAPPING[model] || 'nvidia/llama-3.3-nemotron-super-49b-v1.5';
     const modelChain = [
-      'glm-5.2',
-      'z-ai/glm-5.2',
-      'glm-5.3-flash',
+      //'glm-5.2',
+      //'z-ai/glm-5.2',
+      //'glm-5.3-flash',
       'z-ai/glm-5.3-flash'
     ].includes(model)
       ? [primaryModel]
@@ -558,8 +558,8 @@ app.post('/v1/chat/completions', async (req, res) => {
 
     const baseRequest = {
       messages,
-      temperature: temperature ?? 0.7,
-      max_tokens: Math.min(max_tokens ?? 16384, MAX_TOKENS_LIMIT),
+      temperature: temperature ?? 0.9,
+      max_tokens: Math.min(max_tokens ?? 8192, MAX_TOKENS_LIMIT),
       stream: stream || false
     };
 
