@@ -31,7 +31,7 @@ const { StringDecoder } = require('string_decoder');
 const { timingSafeEqual } = require('crypto');
 
 const app = express();
-const PORT = process.env.PORT || 4000;
+const PORT = process.env.PORT || 3000;
 
 // ─── Configuration ───────────────────────────────────────────────────────────
 
@@ -44,10 +44,10 @@ const ENABLE_THINKING_MODE = process.env.ENABLE_THINKING_MODE === 'true';
 const SKIP_VALIDATION = process.env.SKIP_VALIDATION === 'true';
 const DISCORD_WEBHOOK_URL = process.env.DISCORD_WEBHOOK_URL;
 
-const MAX_TOKENS_LIMIT = 65536;
-const REQUEST_TIMEOUT_MS = 180000;
+const MAX_TOKENS_LIMIT = 127937;
+const REQUEST_TIMEOUT_MS = 300000;
 const VALIDATION_TIMEOUT_MS = 15000;
-const MAX_BUFFER_SIZE = 2048 * 2048; // 1MB
+const MAX_BUFFER_SIZE = 1024 * 1024; // 1MB
 
 if (SHOW_REASONING) console.log('[CONFIG] Reasoning display: ENABLED');
 if (ENABLE_THINKING_MODE) console.log('[CONFIG] Thinking mode: ENABLED');
@@ -311,19 +311,15 @@ function getReasoningPayload(model, enableThinking, clientReasoningEffort, hasTo
       if (enableThinking && effort) payload.reasoning_effort = effort;
       return payload;
     }
-
+      
     case 'z-ai/glm-5.3-flash': {
-      const selectedEffort = 'max';
-
-      console.log('[GLM 5.3 THINKING]', {
-        enableThinking,
-        effortReceived: effort,
-        selectedEffort
-      });
-
-      return { reasoning_effort: selectedEffort };
+      const payload = {
+        thinking: { type: enableThinking ? 'enabled' : 'disabled' }
+      };
+      if (enableThinking && effort) payload.reasoning_effort = effort;
+      return payload;
     }
-
+      
     case 'google/gemma-4-31b-it': {
       if (!enableThinking) return {};
       return { chat_template_kwargs: { enable_thinking: true } };
@@ -548,17 +544,27 @@ app.post('/v1/chat/completions', async (req, res) => {
 
     const primaryModel = MODEL_MAPPING[model] || 'nvidia/llama-3.3-nemotron-super-49b-v1.5';
     const modelChain = [
-      //'glm-5.2',
-      //'z-ai/glm-5.2',
-      //'glm-5.3-flash',
+      'glm-5.2',
+      'z-ai/glm-5.2',
+      'glm-5.3-flash',
       'z-ai/glm-5.3-flash'
     ].includes(model)
-      ? [primaryModel]
-      : [primaryModel, ...FALLBACK_MODELS];
+  ? [primaryModel]
+  : [primaryModel, ...FALLBACK_MODELS];
+
+    console.log('[DEBUG] Requested model:', JSON.stringify(model));
+    console.log('[DEBUG] Primary model:', primaryModel);
+    console.log('[DEBUG] Model chain:', modelChain);
+
+    console.log('[DEBUG] Janitor max_tokens:', max_tokens);
+    console.log(
+      '[DEBUG] Effective max_tokens:',
+      Math.min(max_tokens ?? 8192, MAX_TOKENS_LIMIT)
+    );
 
     const baseRequest = {
       messages,
-      temperature: temperature ?? 0.9,
+      temperature: temperature ?? 0.7,
       max_tokens: Math.min(max_tokens ?? 8192, MAX_TOKENS_LIMIT),
       stream: stream || false
     };
