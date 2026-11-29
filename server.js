@@ -578,8 +578,39 @@ app.post('/v1/chat/completions', async (req, res) => {
       Math.min(max_tokens ?? 65536, MAX_TOKENS_LIMIT)
     );
 
+
+
+const requestMessages = Array.isArray(messages)
+  ? [...messages]
+  : messages;
+
+if (
+  primaryModel === 'z-ai/glm-5.3-flash' &&
+  Array.isArray(requestMessages)
+) {
+  const firstNonSystemIndex = requestMessages.findIndex(
+    message => message?.role !== 'system'
+  );
+
+  const insertAt = firstNonSystemIndex === -1
+    ? requestMessages.length
+    : firstNonSystemIndex;
+
+  requestMessages.splice(insertAt, 0, {
+    role: 'system',
+    content: [
+      'Antes de la respuesta principal, escribe un bloque visible <thought>...</thought>.',
+      'Este bloque debe contener y seguir al pie de la letra el las instruccones y el proceso del modulo RESPONSE GENERATION PROTOCOL del system prompt personalizado',
+      'Este bloque es una nota externa para el usuario, no forma parte del mundo narrativo ni constituye diálogo de un personaje.',
+      'Después de cerrar </thought>, continúa inmediatamente con la respuesta habitual.'
+    ].join(' ')
+  });
+}
+
+    
+
     const baseRequest = {
-      messages,
+      messages: requestMessages,
       temperature: temperature ?? 0.7,
       max_tokens: Math.min(max_tokens ?? 65536, MAX_TOKENS_LIMIT),
       stream: stream || false
