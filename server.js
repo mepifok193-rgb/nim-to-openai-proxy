@@ -587,7 +587,20 @@ const requestMessages = Array.isArray(messages)
 if (
   primaryModel === 'z-ai/glm-5.3-flash' &&
   Array.isArray(requestMessages)
-) {
+) 
+
+console.log(
+  '[THOUGHT] Instruction injected:',
+  requestMessages.some(
+    message =>
+      message?.role === 'system' &&
+      message?.content?.includes('Antes de la respuesta principal')
+  )
+);
+
+console.log('[THOUGHT] Primary model:', primaryModel);
+    
+{
   const firstNonSystemIndex = requestMessages.findIndex(
     message => message?.role !== 'system'
   );
@@ -600,7 +613,9 @@ if (
     role: 'system',
     content: [
       'Antes de la respuesta principal, escribe un bloque visible <thought>...</thought>.',
-      'Este bloque debe contener y seguir al pie de la letra el las instruccones y el proceso del modulo RESPONSE GENERATION PROTOCOL del system prompt personalizado',
+      'Este bloque debe reflejar una síntesis breve del análisis previo a la respuesta, siguiendo las instrucciones, criterios y prioridades establecidos en el módulo RESPONSE GENERATION PROTOCOL del system prompt personalizado.',
+      'Utiliza ese módulo como guía para identificar los aspectos relevantes que debes tener en cuenta antes de generar la respuesta.',
+      'No reproduzcas literalmente el contenido del protocolo ni reveles razonamiento interno privado o deliberaciones ocultas.',
       'Este bloque es una nota externa para el usuario, no forma parte del mundo narrativo ni constituye diálogo de un personaje.',
       'Después de cerrar </thought>, continúa inmediatamente con la respuesta habitual.'
     ].join(' ')
