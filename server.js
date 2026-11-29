@@ -589,16 +589,26 @@ if (
   Array.isArray(requestMessages)
 ) 
 
+//---
+  
+console.log('[THOUGHT] Messages is array:', Array.isArray(messages));
+console.log('[THOUGHT] Messages count:', messages?.length);
+
 console.log(
-  '[THOUGHT] Instruction injected:',
-  requestMessages.some(
-    message =>
-      message?.role === 'system' &&
-      message?.content?.includes('Antes de la respuesta principal')
-  )
+  '[THOUGHT] Message structure:',
+  Array.isArray(messages)
+    ? messages.map((message, index) => ({
+        index,
+        role: message?.role,
+        contentType: typeof message?.content,
+        contentIsArray: Array.isArray(message?.content)
+      }))
+    : typeof messages
 );
 
 console.log('[THOUGHT] Primary model:', primaryModel);
+
+//---
     
 {
   const firstNonSystemIndex = requestMessages.findIndex(
