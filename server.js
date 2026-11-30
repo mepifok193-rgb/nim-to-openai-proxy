@@ -481,10 +481,19 @@ async function callWithFallback(baseRequest, models, enableThinking, clientReaso
 
   for (const model of models) {
     const requestStartedAt = Date.now();
-    
+//----------------------
     try {
       const reasoningPayload = getReasoningPayload(model, enableThinking, clientReasoningEffort, hasTools);
 
+      const thoughtInstruction = baseRequest.messages?.find(
+        message =>
+          message?.role === 'system' &&
+          typeof message.content === 'string' &&
+          message.content.includes('Antes de la respuesta principal')
+      );
+
+      console.log('[THOUGHT] Reached Axios:', !!thoughtInstruction);
+//-----------------------
       const res = await axios.post(
         `${NIM_API_BASE}/chat/completions`,
         { ...baseRequest, model, ...reasoningPayload },
