@@ -618,12 +618,12 @@ if (
   requestMessages.splice(insertAt, 0, {
     role: 'system',
     content: [
-      'Antes de la respuesta principal, escribe un bloque visible <thought>...</thought>.',
+      'Antes de la respuesta principal, escribe un bloque visible <think>...</think>.',
       'Este bloque debe reflejar una síntesis breve del análisis previo a la respuesta, siguiendo las instrucciones, criterios y prioridades establecidos en el módulo RESPONSE GENERATION PROTOCOL del system prompt personalizado.',
       'Utiliza ese módulo como guía para identificar los aspectos relevantes que debes tener en cuenta antes de generar la respuesta.',
       'No reproduzcas literalmente el contenido del protocolo ni reveles razonamiento interno privado o deliberaciones ocultas.',
       'Este bloque es una nota externa para el usuario, no forma parte del mundo narrativo ni constituye diálogo de un personaje.',
-      'Después de cerrar </thought>, continúa inmediatamente con la respuesta habitual.'
+      'Después de cerrar </think>, continúa inmediatamente con la respuesta habitual.'
     ].join(' ')
   });
 
