@@ -584,33 +584,20 @@ const requestMessages = Array.isArray(messages)
   ? [...messages]
   : messages;
 
+console.log('[THOUGHT] Condition model match:',
+  primaryModel === 'z-ai/glm-5.3-flash'
+);
+
+console.log('[THOUGHT] RequestMessages is array:',
+  Array.isArray(requestMessages)
+);
+
 if (
   primaryModel === 'z-ai/glm-5.3-flash' &&
   Array.isArray(requestMessages)
-) 
+) {
+  console.log('[THOUGHT] Entered injection block');
 
-//---
-  
-console.log('[THOUGHT] Messages is array:', Array.isArray(messages));
-console.log('[THOUGHT] Messages count:', messages?.length);
-
-console.log(
-  '[THOUGHT] Message structure:',
-  Array.isArray(messages)
-    ? messages.map((message, index) => ({
-        index,
-        role: message?.role,
-        contentType: typeof message?.content,
-        contentIsArray: Array.isArray(message?.content)
-      }))
-    : typeof messages
-);
-
-console.log('[THOUGHT] Primary model:', primaryModel);
-
-//---
-    
-{
   const firstNonSystemIndex = requestMessages.findIndex(
     message => message?.role !== 'system'
   );
@@ -630,8 +617,20 @@ console.log('[THOUGHT] Primary model:', primaryModel);
       'Después de cerrar </thought>, continúa inmediatamente con la respuesta habitual.'
     ].join(' ')
   });
-}
 
+  console.log('[THOUGHT] Injected message index:', insertAt);
+  console.log('[THOUGHT] New messages count:', requestMessages.length);
+
+  console.log(
+    '[THOUGHT] Instruction found:',
+    requestMessages.some(
+      message =>
+        message?.role === 'system' &&
+        typeof message?.content === 'string' &&
+        message.content.includes('Antes de la respuesta principal')
+    )
+  );
+}
     
 
     const baseRequest = {
