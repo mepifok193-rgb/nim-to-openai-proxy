@@ -584,7 +584,7 @@ app.post('/v1/chat/completions', async (req, res) => {
     console.log('[DEBUG] Janitor max_tokens:', max_tokens);
     console.log(
       '[DEBUG] Effective max_tokens:',
-      Math.min(max_tokens ?? 98225, MAX_TOKENS_LIMIT)
+      Math.min(max_tokens ?? 114639, MAX_TOKENS_LIMIT)
     );
 
 
@@ -645,7 +645,7 @@ if (
     const baseRequest = {
       messages: requestMessages,
       temperature: temperature ?? 0.7,
-      max_tokens: Math.min(max_tokens ?? 98225, MAX_TOKENS_LIMIT),
+      max_tokens: Math.min(max_tokens ?? 114639, MAX_TOKENS_LIMIT),
       stream: stream || false
     };
 
