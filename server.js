@@ -481,6 +481,10 @@ app.post('/v1/chat/completions', async (req, res) => {
       let reasoningOpen = false;
       let doneSent = false;
       let cleanedUp = false;
+
+      // Diagnóstico temporal de la respuesta de NIM
+      let reasoningShapeLogged = false;
+      
       const normalizer = new StreamNormalizer(usedModel);
       const toolRecovery = new ToolCallStreamRecovery();
 
@@ -510,7 +514,24 @@ app.post('/v1/chat/completions', async (req, res) => {
         try {
           const data = JSON.parse(line.slice(6));
           const delta = data.choices?.[0]?.delta;
+//----------------------------------------------------------
 
+        if (DEBUG_MODE && !reasoningShapeLogged && delta) {
+          console.log('[NIM DEBUG] Response structure:', JSON.stringify({
+            topLevelKeys: Object.keys(data),
+            choiceKeys: Object.keys(data.choices?.[0] || {}),
+            deltaKeys: Object.keys(delta),
+            reasoningFields: ['reasoning', 'reasoning_content', 'thinking', 'analysis']
+              .filter(key => Object.prototype.hasOwnProperty.call(delta, key)),
+            contentLength: typeof delta.content === 'string'
+              ? delta.content.length
+              : null
+          }));
+
+          reasoningShapeLogged = true;
+}
+
+//----------------------------------------------------------
           if (delta) {
             const normalizedDelta = normalizer.processDelta(delta);
             let clientContent = '';
