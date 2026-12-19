@@ -469,7 +469,7 @@ app.post('/v1/chat/completions', async (req, res) => {
     upstreamStream = response.data;
     console.log('[PROXY] Model used:', usedModel);
 
-    const inlineReasoning = req.headers['x-reasoning-format'] === 'inline';
+    const inlineReasoning = SHOW_REASONING;
 
     if (stream) {
       res.setHeader('Content-Type', 'text/event-stream');
@@ -538,14 +538,14 @@ app.post('/v1/chat/completions', async (req, res) => {
 
             if (SHOW_REASONING && inlineReasoning) {
               if (normalizedDelta.reasoning && !reasoningOpen) {
-                clientContent += `<thinking>\n${normalizedDelta.reasoning}`;
+                clientContent += `<think>\n${normalizedDelta.reasoning}`;
                 reasoningOpen = true;
               } else if (normalizedDelta.reasoning) {
                 clientContent += normalizedDelta.reasoning;
               }
 
               if (normalizedDelta.content && reasoningOpen) {
-                clientContent += `\n</thinking>\n\n${normalizedDelta.content}`;
+                clientContent += `\n</think>\n\n${normalizedDelta.content}`;
                 reasoningOpen = false;
               } else if (normalizedDelta.content) {
                 clientContent += normalizedDelta.content;
@@ -631,14 +631,14 @@ app.post('/v1/chat/completions', async (req, res) => {
 
           if (SHOW_REASONING && inlineReasoning) {
             if (flushedDelta.reasoning && !reasoningOpen) {
-              clientContent += `<thinking>\n${flushedDelta.reasoning}`;
+              clientContent += `<think>\n${flushedDelta.reasoning}`;
               reasoningOpen = true;
             } else if (flushedDelta.reasoning) {
               clientContent += flushedDelta.reasoning;
             }
 
             if (flushedDelta.content && reasoningOpen) {
-              clientContent += `\n</thinking>\n\n${flushedDelta.content}`;
+              clientContent += `\n</think>\n\n${flushedDelta.content}`;
               reasoningOpen = false;
             } else if (flushedDelta.content) {
               clientContent += flushedDelta.content;
@@ -716,7 +716,7 @@ app.post('/v1/chat/completions', async (req, res) => {
           content = cleanedContent;
 
           if (SHOW_REASONING && inlineReasoning && reasoning) {
-            content = `<thinking>\n${reasoning}\n</thinking>\n\n${content}`;
+            content = `<think>\n${reasoning}\n</think>\n\n${content}`;
           }
 
           const finalMessage = { ...normalizedChoice.message, content };
