@@ -271,13 +271,14 @@ function getReasoningPayload(model, enableThinking, clientReasoningEffort, hasTo
     }
 
     case 'z-ai/glm-5.3-flash': {
-      return {
-        reasoning_effort: effort || 'max',
-        chat_template_kwargs: {
-          clear_thinking: true
+          const payload = {
+            reasoning_effort: effort || 'max'
+          };
+          if (enableThinking) {
+            payload.chat_template_kwargs = { enable_thinking: true };
+          }
+          return payload;
         }
-      };
-    }
 
     default:
       return {};
