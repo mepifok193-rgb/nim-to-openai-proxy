@@ -25,7 +25,7 @@ const DISCORD_WEBHOOK_URL = process.env.DISCORD_WEBHOOK_URL;
 // Verbose logging: reasoning payload per fallback attempt, full request/error bodies on failure.
 const DEBUG_MODE = process.env.DEBUG_MODE === 'true';
 
-const MAX_TOKENS_LIMIT = 127937;
+const MAX_TOKENS_LIMIT = 65536;
 
 // Shared keep-alive agent for connection reuse on long-lived deployments.
 const keepAliveAgent = new https.Agent({
@@ -42,7 +42,7 @@ const nim = axios.create({
 // Per-attempt timeout before falling back to the next model. Reasoning
 // models get a longer window since thinking delays first-token latency.
 // Check these against your platform's own request duration limit.
-const REQUEST_TIMEOUT_MS = Number(process.env.REQUEST_TIMEOUT_MS) || 420000;
+const REQUEST_TIMEOUT_MS = Number(process.env.REQUEST_TIMEOUT_MS) || 180000;
 const REASONING_REQUEST_TIMEOUT_MS = Number(process.env.REASONING_REQUEST_TIMEOUT_MS) || 480000;
 const VALIDATION_TIMEOUT_MS = 15000;
 const MAX_BUFFER_SIZE = 1024 * 1024; // 1MB
@@ -445,7 +445,7 @@ app.post('/v1/chat/completions', async (req, res) => {
     }
 
     // De-dupe: avoids retrying the same model twice if it's also in FALLBACK_MODELS.
-    const modelChain = [primaryModel];
+    const modelChain = [...new Set([primaryModel, ...FALLBACK_MODELS])];
 
     // Forward all client fields except model (replaced per-attempt) and
     // reasoning_effort (translated per-model by getReasoningPayload).
@@ -454,7 +454,7 @@ app.post('/v1/chat/completions', async (req, res) => {
     const baseRequest = {
       ...forwardedFields,
       temperature: temperature ?? 0.7,
-      max_tokens: Math.min(max_tokens ?? 114639, MAX_TOKENS_LIMIT),
+      max_tokens: Math.min(max_tokens ?? 2048, MAX_TOKENS_LIMIT),
       stream: stream || false
     };
 
@@ -469,7 +469,7 @@ app.post('/v1/chat/completions', async (req, res) => {
     upstreamStream = response.data;
     console.log('[PROXY] Model used:', usedModel);
 
-    const inlineReasoning = SHOW_REASONING;
+    const inlineReasoning = req.headers['x-reasoning-format'] === 'inline';
 
     if (stream) {
       res.setHeader('Content-Type', 'text/event-stream');
@@ -481,10 +481,6 @@ app.post('/v1/chat/completions', async (req, res) => {
       let reasoningOpen = false;
       let doneSent = false;
       let cleanedUp = false;
-
-      // Diagnóstico temporal de la respuesta de NIM
-      //let reasoningShapeLogged = false;
-      
       const normalizer = new StreamNormalizer(usedModel);
       const toolRecovery = new ToolCallStreamRecovery();
 
@@ -514,38 +510,21 @@ app.post('/v1/chat/completions', async (req, res) => {
         try {
           const data = JSON.parse(line.slice(6));
           const delta = data.choices?.[0]?.delta;
-/*
 
-        if (DEBUG_MODE && !reasoningShapeLogged && delta) {
-          console.log('[NIM DEBUG] Response structure:', JSON.stringify({
-            topLevelKeys: Object.keys(data),
-            choiceKeys: Object.keys(data.choices?.[0] || {}),
-            deltaKeys: Object.keys(delta),
-            reasoningFields: ['reasoning', 'reasoning_content', 'thinking', 'analysis']
-              .filter(key => Object.prototype.hasOwnProperty.call(delta, key)),
-            contentLength: typeof delta.content === 'string'
-              ? delta.content.length
-              : null
-          }));
-
-          reasoningShapeLogged = true;
-}
-
-*/
           if (delta) {
             const normalizedDelta = normalizer.processDelta(delta);
             let clientContent = '';
 
             if (SHOW_REASONING && inlineReasoning) {
               if (normalizedDelta.reasoning && !reasoningOpen) {
-                clientContent += `<think>\n${normalizedDelta.reasoning}`;
+                clientContent += `<thinking>\n${normalizedDelta.reasoning}`;
                 reasoningOpen = true;
               } else if (normalizedDelta.reasoning) {
                 clientContent += normalizedDelta.reasoning;
               }
 
               if (normalizedDelta.content && reasoningOpen) {
-                clientContent += `\n</think>\n\n${normalizedDelta.content}`;
+                clientContent += `\n</thinking>\n\n${normalizedDelta.content}`;
                 reasoningOpen = false;
               } else if (normalizedDelta.content) {
                 clientContent += normalizedDelta.content;
@@ -631,14 +610,14 @@ app.post('/v1/chat/completions', async (req, res) => {
 
           if (SHOW_REASONING && inlineReasoning) {
             if (flushedDelta.reasoning && !reasoningOpen) {
-              clientContent += `<think>\n${flushedDelta.reasoning}`;
+              clientContent += `<thinking>\n${flushedDelta.reasoning}`;
               reasoningOpen = true;
             } else if (flushedDelta.reasoning) {
               clientContent += flushedDelta.reasoning;
             }
 
             if (flushedDelta.content && reasoningOpen) {
-              clientContent += `\n</think>\n\n${flushedDelta.content}`;
+              clientContent += `\n</thinking>\n\n${flushedDelta.content}`;
               reasoningOpen = false;
             } else if (flushedDelta.content) {
               clientContent += flushedDelta.content;
@@ -716,7 +695,7 @@ app.post('/v1/chat/completions', async (req, res) => {
           content = cleanedContent;
 
           if (SHOW_REASONING && inlineReasoning && reasoning) {
-            content = `<think>\n${reasoning}\n</think>\n\n${content}`;
+            content = `<thinking>\n${reasoning}\n</thinking>\n\n${content}`;
           }
 
           const finalMessage = { ...normalizedChoice.message, content };
