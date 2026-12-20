@@ -483,7 +483,7 @@ app.post('/v1/chat/completions', async (req, res) => {
       let cleanedUp = false;
 
       // Diagnóstico temporal de la respuesta de NIM
-      let reasoningShapeLogged = false;
+      //let reasoningShapeLogged = false;
       
       const normalizer = new StreamNormalizer(usedModel);
       const toolRecovery = new ToolCallStreamRecovery();
@@ -514,7 +514,7 @@ app.post('/v1/chat/completions', async (req, res) => {
         try {
           const data = JSON.parse(line.slice(6));
           const delta = data.choices?.[0]?.delta;
-//----------------------------------------------------------
+/*
 
         if (DEBUG_MODE && !reasoningShapeLogged && delta) {
           console.log('[NIM DEBUG] Response structure:', JSON.stringify({
@@ -531,7 +531,7 @@ app.post('/v1/chat/completions', async (req, res) => {
           reasoningShapeLogged = true;
 }
 
-//----------------------------------------------------------
+*/
           if (delta) {
             const normalizedDelta = normalizer.processDelta(delta);
             let clientContent = '';
@@ -564,8 +564,8 @@ app.post('/v1/chat/completions', async (req, res) => {
             delta.content = clientContent;
 
             if (SHOW_REASONING && normalizedDelta.reasoning) {
-              delta.reasoning = normalizedDelta.reasoning;
-              delta.reasoning_content = normalizedDelta.reasoning;
+              //delta.reasoning = normalizedDelta.reasoning;
+              //delta.reasoning_content = normalizedDelta.reasoning;
             } else {
               delete delta.reasoning;
               delete delta.reasoning_content;
