@@ -564,8 +564,8 @@ app.post('/v1/chat/completions', async (req, res) => {
             delta.content = clientContent;
 
             if (SHOW_REASONING && normalizedDelta.reasoning) {
-              //delta.reasoning = normalizedDelta.reasoning;
-              //delta.reasoning_content = normalizedDelta.reasoning;
+              delta.reasoning = normalizedDelta.reasoning;
+              delta.reasoning_content = normalizedDelta.reasoning;
             } else {
               delete delta.reasoning;
               delete delta.reasoning_content;
